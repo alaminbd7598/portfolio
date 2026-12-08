@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ApiKeysGroup } from '../keys/ApiKeys';
 import { AlertTriangle, CheckCircle2, Copy, CreditCard, Landmark, Loader2, QrCode, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
 import { adminApi } from '../api';
 import { useT } from '../i18n';
@@ -24,8 +25,9 @@ const PROVIDER_LABEL: Record<PayProvider, string> = { sslcommerz: 'SSLCommerz', 
 export const usePayStatus = () => {
   const [st, setSt] = useState<Status | null>(null);
   const [err, setErr] = useState('');
-  useEffect(() => { adminApi<Status>('pay_status').then(setSt).catch(e => setErr(e.message)); }, []);
-  return { st, err };
+  const reload = () => adminApi<Status>('pay_status').then(setSt).catch(e => setErr(e.message));
+  useEffect(() => { void reload(); }, []);
+  return { st, err, reload };
 };
 
 const Copyable = ({ value }: { value: string }) => {
@@ -85,9 +87,9 @@ export const PayLayersSection = ({ doc }: SectionProps) => {
 };
 
 /** Settings → Payments → Online gateway. Edits settings.payGateway in the site document (saved with the site). */
-export const OnlinePaySection = ({ doc, update }: SectionProps) => {
+export const OnlinePaySection = ({ doc, update, flash }: SectionProps) => {
   const t = useT();
-  const { st, err } = usePayStatus();
+  const { st, err, reload: reloadStatus } = usePayStatus();
   const pg = cleanPayGateway((doc.settings as any)?.payGateway);
   const set = (patch: Partial<PayGatewaySettings>) => update({ settings: { ...doc.settings, payGateway: { ...pg, ...patch } } as typeof doc.settings });
   const ready = !!st && (st.ready.sslcommerz || st.ready.stripe);
@@ -108,6 +110,10 @@ export const OnlinePaySection = ({ doc, update }: SectionProps) => {
                   {!st.stripeWebhook && <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-700 [.admin-ui:not(.a-light)_&]:text-amber-300"><AlertTriangle size={14} className="mt-0.5 shrink-0" />{t('STRIPE_WEBHOOK_SECRET is not set: payments are still confirmed when the client returns to the site, but add the webhook so a closed browser cannot miss one.')}</p>}
                 </div>
               )} />
+          </div>
+          <div className="rounded-xl border border-a-line p-3.5">
+            <p className="mb-3 text-sm font-bold text-a-ink">{t('Keys')}</p>
+            <ApiKeysGroup group="payments" flash={flash} onChange={() => void reloadStatus()} />
           </div>
           {st.testCopy && <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 [.admin-ui:not(.a-light)_&]:text-amber-200">{t('This is a test copy of the site: only sandbox and test keys work here.')}</p>}
           {test && <p className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 [.admin-ui:not(.a-light)_&]:text-amber-200"><AlertTriangle size={16} className="mt-0.5 shrink-0" />{t('Test mode: no real money is taken. Clients see a “Test mode” note. Use live keys before you switch it on for clients.')}</p>}

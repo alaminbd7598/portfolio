@@ -3,6 +3,7 @@ import {
   BarChart3, Bot, CheckCircle2, CircleDashed, CircleDot, Copy, Inbox, Link2, Loader2, Mail, MessageCircle, RefreshCw, Save, Send, Server, Share2, Video,
 } from 'lucide-react';
 import { adminApi } from './api';
+import { ApiKeysGroup } from './keys/ApiKeys';
 import { Card, Empty, Field, Pill, Toggle, btnGhost, btnPrimary, input } from './ui';
 import { useT, dateLocale } from './i18n';
 import type { SiteDocT } from './pages';
@@ -181,6 +182,7 @@ export const WhatsAppSection = ({ status, doc, flash, onSaved }: { status: HubSt
         <div className="flex flex-wrap gap-2">
           <EnvChip name="WA_TOKEN" set={wa.token} /><EnvChip name="WA_PHONE_ID" set={wa.phoneId} /><EnvChip name="WA_VERIFY_TOKEN" set={wa.verifyToken} /><EnvChip name="WA_APP_SECRET" set={wa.appSecret} />
         </div>
+        <div className="mt-4"><ApiKeysGroup group="whatsapp" flash={flash} onChange={onSaved} /></div>
         <details className="mt-4 rounded-xl border border-a-line p-3.5">
           <summary className="cursor-pointer text-sm font-bold text-a-ink">{t('How to set it up')}</summary>
           <div className="mt-3 space-y-3">
@@ -309,20 +311,11 @@ export const TrackingCard = ({ doc, update }: { doc: SiteDocT; update: (patch: P
 };
 
 /* ============ AI keys ============ */
-export const AiKeysCard = ({ status }: { status: HubStatus }) => {
+export const AiKeysCard = ({ status: _status, flash, onSaved }: { status: HubStatus; flash: Flash; onSaved: () => void }) => {
   const t = useT();
-  const links: Record<string, string> = { anthropic: 'https://console.anthropic.com/settings/keys', openai: 'https://platform.openai.com/api-keys', gemini: 'https://aistudio.google.com/app/apikey' };
   return (
-    <Card title={t('AI keys')} hint={t('One key is enough; a second one is a backup. Keys are environment variables on the server, so they never travel through the browser. After adding one, restart the app (Hostinger) or redeploy (Vercel).')}>
-      <ul className="grid gap-3 sm:grid-cols-3">
-        {status.ai.map(a => (
-          <li key={a.id} className="rounded-xl border border-a-line p-3.5">
-            <div className="flex items-center justify-between gap-2"><span className="font-semibold text-a-ink">{a.name}</span>{a.set ? <Pill tone="green">{t('Set')}</Pill> : <Pill>{t('Not set')}</Pill>}</div>
-            <div className="mt-2"><EnvChip name={a.env} set={a.set} /></div>
-            <a className="mt-2 inline-block text-xs font-semibold text-fuchsia-600 hover:underline" href={links[a.id]} target="_blank" rel="noreferrer">{t('Get a key')}</a>
-          </li>
-        ))}
-      </ul>
+    <Card title={t('AI keys')} hint={t('One key is enough; a second one is a backup. Paste a key and save: it is stored encrypted on the server and never shown again. A key set in the host’s environment variables always wins.')}>
+      <ApiKeysGroup group="ai" flash={flash} onChange={onSaved} />
     </Card>
   );
 };
@@ -342,6 +335,7 @@ export const SocialPostingCard = ({ status, flash, onSaved }: { status: HubStatu
       hint={t('When you publish a new blog article, it is shared once to your Facebook Page with its link preview. Articles scheduled for later are not shared automatically.')}>
       <div className="space-y-4">
         <div className="flex flex-wrap gap-2"><EnvChip name="META_PAGE_TOKEN" set={s.token} /><EnvChip name="FB_PAGE_ID" set={s.pageId} /><EnvChip name="SITE_URL" set={s.siteUrl} /></div>
+        <ApiKeysGroup group="social" flash={flash} onChange={onSaved} />
         <div className="flex items-center gap-3">
           <Toggle checked={s.postFacebook} onChange={v => { if (!busy) toggle(v); }}>{t('Post new blog articles to the Facebook Page')}</Toggle>
           {busy && <Loader2 size={14} className="animate-spin text-fuchsia-400" />}

@@ -128,7 +128,7 @@ export const SettingsPage = ({ tab: rawTab, onTab, onLogout, go, extra, allowTab
       </>;
       case 'integrations:email': return <IntegrationsPage flash={p.flash} only="email" />;
       case 'integrations:meet': return <IntegrationsPage flash={p.flash} only="meet" />;
-      case 'integrations:ai': return status ? <AiKeysCard status={status} /> : wait;
+      case 'integrations:ai': return status ? <AiKeysCard status={status} flash={p.flash} onSaved={hub.reload} /> : wait;
       case 'integrations:tracking': return <TrackingCard doc={p.doc} update={p.update} />;
       case 'integrations:social': return status ? <SocialPostingCard status={status} flash={p.flash} onSaved={hub.reload} /> : wait;
       case 'integrations:callbacks': return status ? <CallbacksCard status={status} flash={p.flash} /> : wait;

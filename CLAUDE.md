@@ -37,6 +37,10 @@ These rules apply to this repository and are the owner's standard for every new 
 
 ## 3. Settings only in environment variables
 - `SITE_URL`, `DB_DRIVER`, `DATABASE_URL`, API keys, `ADMIN_SETUP_KEY` … never in code.
+- Exception for API keys the owner of a site types in (AI, payments, WhatsApp, Facebook): they may also be entered in
+  Settings → Integrations. They are stored only through `api/_lib/keys.ts`: AES-256-GCM, key derived from
+  `ADMIN_SETUP_KEY` (or `KEYS_SECRET`), write-only (never sent back, only `••••last4`), owner only, and the server's
+  environment variable always wins. Code reads them with `keyEnv()` / `keyValue()`, never `process.env` directly.
 - Keep `.env.example` complete. Host-specific features (Vercel Analytics) must be optional.
 - Optional integrations (email, WhatsApp, Meet/Zoom) switch off silently when their variables are unset.
 

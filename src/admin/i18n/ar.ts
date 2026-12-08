@@ -26,8 +26,9 @@ import { ar as portalArea } from './ar-portal';
 import { ar as connectArea } from './ar-connect';
 import { ar as outreachArea } from './ar-outreach';
 import { ar as exportArea } from './ar-export';
+import { ar as keysArea } from './ar-keys';
 
-const parts: Record<string, string>[] = [errors, shell, pages, billing, content, audit, integrations, landing, menu, money, services, settings2, shell2, sky, team, tutoring, version, website, knowledgeArea, communityArea, shopArea, usersArea, portalArea, connectArea, outreachArea, exportArea];
+const parts: Record<string, string>[] = [errors, shell, pages, billing, content, audit, integrations, landing, menu, money, services, settings2, shell2, sky, team, tutoring, version, website, knowledgeArea, communityArea, shopArea, usersArea, portalArea, connectArea, outreachArea, exportArea, keysArea];
 
 /** All Arabic dashboard strings. */
 export const AR: Record<string, string> = Object.assign({}, ...parts);

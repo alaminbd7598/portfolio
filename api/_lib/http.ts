@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { refreshKeys } from './keys.js';
 
 /**
  * The parts of Vercel's Node request/response helpers the handlers use. Vercel provides them on its
@@ -112,6 +113,8 @@ export const hostHeader = (req: Req): string => String(req.headers.host || '').t
 
 export const handle = (fn: (req: Req, res: Res) => Promise<void>) => async (req: Req, res: Res) => {
   try {
+    // API keys entered in the dashboard (api/_lib/keys.ts): a fresh copy at most every 30 s, never fails a request.
+    await refreshKeys();
     await fn(req, res);
   } catch (e: any) {
     if (e instanceof HttpError) return json(res, e.status, { error: e.message, code: e.code });
