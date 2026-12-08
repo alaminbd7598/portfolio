@@ -11,7 +11,7 @@
  *   handle() for every request, cached for 30 s) keeps it current on every server instance.
  */
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto';
-import { ConflictError, getDoc, getDocForUpdate, isConfigured, putDoc } from './store.js';
+import { ConflictError, createDoc, getDoc, getDocForUpdate, isConfigured, putDoc } from './store.js';
 import { HttpError } from './http.js';
 import { KEY_DEFS, KEY_NAMES, cleanKeyValue, keyDef, type KeyInfo } from '../../shared/keys.js';
 
@@ -53,11 +53,19 @@ let loadedAt = 0;
 const TTL = 30_000;
 
 /** Reload the dashboard keys when the copy is older than 30 s (or `force`). Never throws. */
-export const refreshKeys = async (force = false) => {
-  if (!force && Date.now() - loadedAt < TTL) return;
-  loadedAt = Date.now();
+let inFlight: Promise<void> | null = null;
+export const refreshKeys = async (force = false): Promise<void> => {
+  // A request that arrives while another is loading waits for that load (a cold instance must not answer with an
+  // empty copy); a forced reload waits for it and then loads again.
+  if (inFlight) { await inFlight; if (!force) return; }
+  if (!force && loadedAt && Date.now() - loadedAt < TTL) return;
+  const run = loadKeys();
+  inFlight = run;
+  try { await run; } finally { if (inFlight === run) inFlight = null; }
+};
+const loadKeys = async () => {
   try {
-    if (!isConfigured()) { cache = {}; undecryptable = []; return; }
+    if (!isConfigured()) { cache = {}; undecryptable = []; loadedAt = Date.now(); return; }
     const doc = (await getDoc<KeysDoc>(KEYS_PATH))?.data;
     const next: Record<string, string> = {};
     const bad: string[] = [];
@@ -70,7 +78,8 @@ export const refreshKeys = async (force = false) => {
     } else if (doc?.entries) bad.push(...Object.keys(doc.entries));
     cache = next;
     undecryptable = bad;
-  } catch { /* keep the last good copy */ }
+    loadedAt = Date.now();
+  } catch { /* keep the last good copy; the next request tries again */ }
 };
 
 const fromServer = (name: string) => String(process.env[name] || '').trim();
@@ -111,7 +120,8 @@ const mutate = async (fn: (doc: KeysDoc) => void) => {
     const cur = await getDocForUpdate<KeysDoc>(KEYS_PATH);
     const doc: KeysDoc = cur?.data?.salt ? { v: 1, salt: cur.data.salt, entries: { ...(cur.data.entries || {}) } } : { v: 1, salt: randomBytes(16).toString('base64'), entries: {} };
     fn(doc);
-    try { await putDoc(KEYS_PATH, doc, cur ? { ifMatch: cur.etag } : {}); await refreshKeys(true); return; }
+    // The first save creates the document only if it is still missing, so two first saves never overwrite each other.
+    try { if (cur) await putDoc(KEYS_PATH, doc, { ifMatch: cur.etag }); else await createDoc(KEYS_PATH, doc); await refreshKeys(true); return; }
     catch (e) { if (!(e instanceof ConflictError)) throw e; }
   }
   throw new HttpError(409, 'The keys were changed at the same time. Try again.', 'conflict');
@@ -137,7 +147,7 @@ export const deleteKey = async (name: unknown) => {
 };
 
 /** For tests: forget the in-memory copy. */
-export const resetKeysCacheForTests = () => { cache = {}; undecryptable = []; loadedAt = 0; };
+export const resetKeysCacheForTests = () => { cache = {}; undecryptable = []; loadedAt = 0; inFlight = null; };
 
 /* ------------------------------------------------------------------ "Test" buttons */
 

@@ -85,3 +85,23 @@ test('only the owner manages keys (staff roles, even a Manager, are refused)', (
     for (const a of ['key_list', 'key_save', 'key_delete', 'key_test']) assert.equal(decide(rolePerms(role), 'admin', a, a === 'key_list' ? 'GET' : 'POST').ok, false, `${role} ${a}`);
   }
 });
+
+test('two first saves at the same time keep both keys', async () => {
+  process.env.ADMIN_SETUP_KEY = 'test-setup-key-for-keys';
+  await deleteDoc(KEYS_PATH).catch(() => undefined);
+  resetKeysCacheForTests();
+  await Promise.all([saveKey('WA_TOKEN', 'wa-token-123456'), saveKey('WA_PHONE_ID', '1234567890')]);
+  await refreshKeys(true);
+  assert.equal(keyValue('WA_TOKEN'), 'wa-token-123456');
+  assert.equal(keyValue('WA_PHONE_ID'), '1234567890');
+});
+
+test('a request that arrives while the keys are still loading waits for them (cold start)', async () => {
+  process.env.ADMIN_SETUP_KEY = 'test-setup-key-for-keys';
+  await saveKey('STRIPE_SECRET_KEY', 'sk_test_cold_start_1');
+  resetKeysCacheForTests();
+  const first = refreshKeys();
+  await refreshKeys();
+  assert.equal(keyValue('STRIPE_SECRET_KEY'), 'sk_test_cold_start_1', 'the second request sees the loaded keys');
+  await first;
+});
