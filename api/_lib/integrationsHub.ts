@@ -1,4 +1,5 @@
 import { HttpError } from './http.js';
+import { keyEnv } from './keys.js';
 import { loadIntegrations } from './integrations.js';
 import { listWaInbox, listWaLog, loadWaSettings, saveWaSettings, sendTest, waStatus } from './whatsapp.js';
 import { loadSocial, saveSocial, socialStatus } from './social.js';
@@ -18,7 +19,7 @@ export const AI_KEYS = [
  * Settings → Integrations "at a glance": for each connection, whether it is set up. Built from which environment
  * variables are present and which saved keys exist, never their values (nothing secret reaches the browser).
  */
-export const hubStatus = async (origin: string, env: Env = process.env) => {
+export const hubStatus = async (origin: string, env: Env = keyEnv()) => {
   const i = await loadIntegrations().catch(() => ({} as Awaited<ReturnType<typeof loadIntegrations>>));
   const wa = waStatus(env);
   const rules = await loadWaSettings().then(s => Object.values(s.rules).filter(r => r.on).length).catch(() => 0);

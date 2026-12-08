@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { keyEnv } from './keys.js';
 import { waitUntil } from '@vercel/functions';
 import { ConflictError, createDoc, getDoc, getDocForUpdate, putDoc } from './store.js';
 import { HttpError } from './http.js';
@@ -31,14 +32,14 @@ const INBOX = 'private/whatsapp-inbox.json';
 const REMINDED = 'private/whatsapp-reminded.json';
 const KEEP = 200;
 
-export const waEnv = (env: Env = process.env) => ({
+export const waEnv = (env: Env = keyEnv()) => ({
   token: String(env.WA_TOKEN || '').trim(),
   phoneId: String(env.WA_PHONE_ID || '').trim(),
   verifyToken: String(env.WA_VERIFY_TOKEN || '').trim(),
   appSecret: String(env.WA_APP_SECRET || '').trim(),
 });
 /** Which settings are present (never their values): what the dashboard shows. */
-export const waStatus = (env: Env = process.env) => {
+export const waStatus = (env: Env = keyEnv()) => {
   const e = waEnv(env);
   return { token: !!e.token, phoneId: !!e.phoneId, verifyToken: !!e.verifyToken, appSecret: !!e.appSecret, sending: !!(e.token && e.phoneId) && env.TEST_COPY !== '1', webhook: !!(e.verifyToken && e.appSecret), testCopy: env.TEST_COPY === '1' };
 };
@@ -68,7 +69,7 @@ const maskNumber = (n: string) => (n.length > 6 ? `${n.slice(0, 3)}…${n.slice(
 /* ---------- sending ---------- */
 type Sent = { ok: boolean; wamid?: string; error?: string };
 const post = async (body: object, deps: Deps): Promise<Sent> => {
-  const e = waEnv(deps.env ?? process.env);
+  const e = waEnv(deps.env ?? keyEnv());
   const f = deps.fetch ?? fetch;
   try {
     const r = await f(`${GRAPH}/${encodeURIComponent(e.phoneId)}/messages`, {
@@ -81,7 +82,7 @@ const post = async (body: object, deps: Deps): Promise<Sent> => {
   } catch (x: any) { return { ok: false, error: String(x?.message || 'network error').slice(0, 200) }; }
 };
 /** Off when the keys are missing, or on a test copy of the site (TEST_COPY=1 never messages real people). */
-const sendingOff = (deps: Deps) => { const env = deps.env ?? process.env; const e = waEnv(env); return !e.token || !e.phoneId || env.TEST_COPY === '1'; };
+const sendingOff = (deps: Deps) => { const env = deps.env ?? keyEnv(); const e = waEnv(env); return !e.token || !e.phoneId || env.TEST_COPY === '1'; };
 
 /** A template message (works any time; the template must be approved in WhatsApp Manager). */
 export const sendTemplate = async (to: string, name: string, lang: string, params: string[], deps: Deps = {}): Promise<Sent> => {
@@ -149,7 +150,7 @@ export const bookingValues = (b: Booking, origin: string, owner = false) =>
 
 /** Settings → Integrations → WhatsApp → "Send a test": a rule's template with example values, to the owner's number. */
 export const sendTest = async (event: WaEvent | 'hello_world', deps: Deps = {}) => {
-  const env = deps.env ?? process.env;
+  const env = deps.env ?? keyEnv();
   if (!waEnv(env).token || !waEnv(env).phoneId) throw new HttpError(409, 'Add WA_TOKEN and WA_PHONE_ID on the server first.', 'wa_off');
   if (env.TEST_COPY === '1') throw new HttpError(409, 'A test copy of the site never sends WhatsApp messages.', 'test_copy');
   const s = deps.settings ?? await loadWaSettings();

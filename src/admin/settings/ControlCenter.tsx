@@ -58,11 +58,18 @@ export const ControlCenter = ({ doc, update, open, status, entries }: SectionPro
     if (v) { n.delete('communication.whatsapp-button'); n.delete('communication'); } else n.add('communication.whatsapp-button');
     update({ settings: { ...s, features: { off: cleanFeaturesOff([...n]), v: FEATURES_VERSION } } });
   };
+  // The shop takes orders while Store → Orders is on (turning it on also turns on the Store module).
+  const shopOn = featureOn(s, 'store.orders', off);
+  const setShop = (v: boolean) => {
+    const n = new Set(off);
+    if (v) { n.delete('store.orders'); n.delete('store'); } else n.add('store.orders');
+    update({ settings: { ...s, features: { off: cleanFeaturesOff([...n]), v: FEATURES_VERSION } } });
+  };
   const bookingsAvail = featureOn(s, 'tutoring.class-bookings', off) || featureOn(s, 'services.service-bookings', off);
   const switches: { id: string; label: string; hint: string; on: boolean; set?: (v: boolean) => void; disabled?: string }[] = [
     { id: 'bookings', label: t('Bookings open'), hint: t('The booking form on the website.'), on: doc.appointments.enabled && bookingsAvail, set: bookingsAvail ? v => update({ appointments: { ...doc.appointments, enabled: v } }) : undefined, disabled: bookingsAvail ? undefined : t('Turn on in Modules') },
     { id: 'enrol', label: t('Enrolment open'), hint: t('Classes show “enrolment open” and take new students.'), on: !!teaching.settings.open && featureOn(s, 'tutoring', off), set: featureOn(s, 'tutoring', off) ? v => update({ content: { ...doc.content, teaching: { ...teaching, settings: { ...teaching.settings, open: v } } } }) : undefined, disabled: featureOn(s, 'tutoring', off) ? undefined : t('Turn on in Modules') },
-    { id: 'store', label: t('Store open'), hint: t('Online orders from the shop pages.'), on: false, disabled: t('Coming in phase {n}', { n: 2 }) },
+    { id: 'store', label: t('Store open'), hint: t('Online orders from the shop pages.'), on: shopOn, set: setShop },
     { id: 'wa', label: t('WhatsApp button'), hint: t('The floating WhatsApp button on the website.'), on: waBtn, set: setWaBtn },
     { id: 'maint', label: t('Maintenance mode'), hint: t('Visitors see a “Back soon” page.'), on: maint.on, set: maint.set },
   ];

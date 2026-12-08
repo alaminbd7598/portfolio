@@ -31,6 +31,18 @@ export type Change = {
 
 export const CHANGELOG: Change[] = [
   {
+    version: '0.7.1', date: '2026-12-08', time: '12:00', kind: 'fix', public: false,
+    title: { en: 'Enter API keys in Settings', bn: 'সেটিংস থেকে API চাবি বসানো', ar: 'إدخال مفاتيح API من الإعدادات' },
+    summary: {
+      en: 'AI, payment, WhatsApp and Facebook keys can now be typed in Settings → Integrations. They are stored encrypted and never shown again; a key set on the host still wins.',
+      bn: 'এআই, পেমেন্ট, WhatsApp আর Facebook-এর চাবি এখন Settings → Integrations-এ লিখে দেওয়া যায়। চাবি এনক্রিপ্ট করে রাখা হয় এবং আর কখনো দেখানো হয় না; হোস্টে বসানো চাবি থাকলে সেটাই আগে চলে।',
+      ar: 'يمكن الآن كتابة مفاتيح الذكاء الاصطناعي والدفع وWhatsApp وFacebook في الإعدادات ← التكاملات. تُخزَّن مشفّرة ولا تُعرض مرة أخرى، ويبقى المفتاح المضبوط في الاستضافة هو المقدَّم.',
+    },
+    items: [
+      { en: 'The “Store open” quick switch in the Control Center now works.', bn: 'কন্ট্রোল সেন্টারের “Store open” দ্রুত সুইচ এখন কাজ করে।', ar: 'مفتاح «المتجر مفتوح» السريع في مركز التحكم يعمل الآن.' },
+    ],
+  },
+  {
     version: '0.7.0', date: '2026-11-30', time: '07:10', kind: 'feature', public: true,
     title: {
       en: 'Knowledge, community work, an online shop, courses, a student portal and online payments',

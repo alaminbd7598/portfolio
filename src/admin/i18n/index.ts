@@ -24,8 +24,9 @@ import { bn as portalArea } from './bn-portal';
 import { bn as connectArea } from './bn-connect';
 import { bn as outreachArea } from './bn-outreach';
 import { bn as exportArea } from './bn-export';
+import { bn as keysArea } from './bn-keys';
 
 export { AR } from './ar';
 
 /** All Bangla dashboard strings (one file per area so they can be edited side by side). */
-export const BN: Record<string, string> = { ...errors, ...shell, ...pages, ...billing, ...content, ...audit, ...integrations, ...landing, ...menu, ...money, ...services, ...settings2, ...shell2, ...sky, ...team, ...tutoring, ...version, ...website, ...knowledgeArea, ...communityArea, ...shopArea, ...usersArea, ...portalArea, ...connectArea, ...outreachArea, ...exportArea };
+export const BN: Record<string, string> = { ...errors, ...shell, ...pages, ...billing, ...content, ...audit, ...integrations, ...landing, ...menu, ...money, ...services, ...settings2, ...shell2, ...sky, ...team, ...tutoring, ...version, ...website, ...knowledgeArea, ...communityArea, ...shopArea, ...usersArea, ...portalArea, ...connectArea, ...outreachArea, ...exportArea, ...keysArea };

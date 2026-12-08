@@ -5,11 +5,12 @@
  *   Stripe Checkout (international cards):                 STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
  * A test copy of the site (TEST_COPY=1) only ever uses sandbox / test keys.
  */
+import { keyValue } from '../keys.js';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { isTestCopy } from '../integrations.js';
 import { decimalsOf, toMajor, type PayProvider, type ProviderReady } from '../../../shared/connect.js';
 
-const env = (k: string) => String(process.env[k] || '').trim();
+const env = (k: string) => keyValue(k);
 
 export const sslczEnv = () => {
   const storeId = env('SSLCZ_STORE_ID'), password = env('SSLCZ_STORE_PASSWORD');

@@ -1,4 +1,5 @@
 import { waitUntil } from '@vercel/functions';
+import { keyEnv } from './keys.js';
 import { ConflictError, createDoc, getDoc, getDocForUpdate, putDoc } from './store.js';
 
 /**
@@ -11,8 +12,8 @@ type Env = Record<string, string | undefined>;
 export type SocialSettings = { postFacebook: boolean; posted: Record<string, string> };
 const PATH = 'private/social.json';
 
-export const socialEnv = (env: Env = process.env) => ({ token: String(env.META_PAGE_TOKEN || '').trim(), pageId: String(env.FB_PAGE_ID || '').trim(), site: String(env.SITE_URL || '').trim().replace(/\/+$/, '') });
-export const socialStatus = (env: Env = process.env) => { const e = socialEnv(env); return { token: !!e.token, pageId: !!e.pageId, siteUrl: /^https:\/\//.test(e.site) }; };
+export const socialEnv = (env: Env = keyEnv()) => ({ token: String(env.META_PAGE_TOKEN || '').trim(), pageId: String(env.FB_PAGE_ID || '').trim(), site: String(env.SITE_URL || '').trim().replace(/\/+$/, '') });
+export const socialStatus = (env: Env = keyEnv()) => { const e = socialEnv(env); return { token: !!e.token, pageId: !!e.pageId, siteUrl: /^https:\/\//.test(e.site) }; };
 
 export const loadSocial = async (): Promise<SocialSettings> => {
   const d = (await getDoc<SocialSettings>(PATH))?.data;
@@ -35,7 +36,7 @@ type Post = { id: string; slug: string; status: string; publishAt: string; title
 /** Shares the article once, if everything is set up. Returns what happened (for tests and the log). */
 export const shareNewPost = async (post: Post, deps: { env?: Env; fetch?: typeof fetch } = {}): Promise<'off' | 'shared' | 'failed' | 'already'> => {
   try {
-    const env = deps.env ?? process.env;
+    const env = deps.env ?? keyEnv();
     const e = socialEnv(env);
     if (env.TEST_COPY === '1' || !e.token || !e.pageId || !/^https:\/\//.test(e.site)) return 'off';
     if (post.status !== 'published' || Date.parse(post.publishAt) > Date.now()) return 'off';

@@ -29,7 +29,7 @@ import { duplicateLanding, listWithStats, loadLanding, loadStats, removeLanding,
 import { loadLandingCtx, renderLanding } from './_lib/landingPage.js';
 import { hubAction } from './_lib/integrationsHub.js';
 import { cleanPromoSettings } from '../shared/promotions.js';
-import { adminAuditAction, adminAuditDetail, auditOnFinish, listAudit } from './_lib/audit.js';
+import { adminAuditAction, adminAuditDetail, audit, auditOnFinish, listAudit } from './_lib/audit.js';
 import { paymentsData, reportsData } from './_lib/reports.js';
 import { deletePromo, promoLineFor, promoListData, savePromo } from './_lib/promo.js';
 import { loadDeploys, stampLive } from './_lib/deploys.js';
@@ -46,6 +46,7 @@ import { cleanServicesSettings } from '../shared/services.js';
 import { tutoringAction } from './_lib/tutoring/actions.js';
 import { siteCtx } from './_lib/tutoring/common.js';
 import { adminModuleFor } from './_lib/modulesApi.js';
+import { deleteKey, keyList, saveKey, testKeys } from './_lib/keys.js';
 import { maybeSyncGcal } from './_lib/connect/gcal.js';
 import { authorizeRequest, endStaffSession, loginsOn, meOf, staffAdminAction, staffFromRequest, staffLogin } from './_lib/users/access.js';
 import { usersPreAuth } from './_lib/users/index.js';
@@ -367,6 +368,12 @@ export default handle(async (req: Req, res: Res) => {
   // Phase 2 and 3 modules (knowledge, community, shop, users, portal, connect, outreach, export): api/_lib/modulesApi.ts
   const mod = adminModuleFor(action);
   if (mod) return json(res, 200, await mod.run(req, action, String(req.method), req.method === 'POST' ? await readBody(req, mod.maxBody ?? 200_000) : {}, req.query as Record<string, unknown>));
+
+  /* ---- Settings → Integrations → API keys entered in the dashboard (api/_lib/keys.ts; owner only) ---- */
+  if (action === 'key_list' && req.method === 'GET') return json(res, 200, await keyList());
+  if (action === 'key_save' && req.method === 'POST') { const b = await readBody(req, 10_000); await saveKey(b?.name, b?.value); await audit(req, 'key.save', { entity: 'key', id: String(b?.name || '').slice(0, 40) }); return json(res, 200, await keyList()); }
+  if (action === 'key_delete' && req.method === 'POST') { const b = await readBody(req, 2_000); await deleteKey(b?.name); await audit(req, 'key.delete', { entity: 'key', id: String(b?.name || '').slice(0, 40) }); return json(res, 200, await keyList()); }
+  if (action === 'key_test' && req.method === 'POST') { const b = await readBody(req, 2_000); return json(res, 200, await testKeys(b?.group)); }
 
   /* ---- Settings → Integrations hub: status, WhatsApp automation, social posting (api/_lib/integrationsHub.ts) ---- */
   if (action.startsWith('hub_')) return json(res, 200, await hubAction(action, String(req.method), req.method === 'POST' ? await readBody(req) : {}, origin(req)));

@@ -9,6 +9,7 @@
  *
  * Storage: outreach/chats.json (summaries), outreach/chats/<id>.json (one conversation), outreach/usage/<day>.json.
  */
+import { keyEnv } from '../keys.js';
 import { deleteDoc, getDoc } from '../store.js';
 import { HttpError } from '../http.js';
 import { loadAgentData, loadLivePosts, pageMarkdown, type MdPage } from '../agent.js';
@@ -30,10 +31,10 @@ const MAX_CHATS = 2000;
 const MAX_CONTEXT = 60_000;
 
 /** The key for the assistant: the server's ANTHROPIC_API_KEY (never stored, never sent to the browser). */
-export const assistantKey = (env: Record<string, string | undefined> = process.env) => String(env.ANTHROPIC_API_KEY || '').trim();
+export const assistantKey = (env: Record<string, string | undefined> = keyEnv()) => String(env.ANTHROPIC_API_KEY || '').trim();
 
 /** Shown on the website: the part is on, the owner left it on, and the key is set. */
-export const assistantOn = async (settings: unknown, env: Record<string, string | undefined> = process.env) =>
+export const assistantOn = async (settings: unknown, env: Record<string, string | undefined> = keyEnv()) =>
   featureOn(settings as any, 'communication.assistant') && !!assistantKey(env) && (await loadOutreachSettings()).assistant.on;
 
 /* ------------------------------------------------------------------ what the assistant knows */
@@ -169,7 +170,7 @@ const cleanMessage = (v: unknown) => {
 };
 
 /** A visitor's message: the reply, and the conversation id the widget sends with the next message. */
-export const assistantReply = async (input: any, ip: string, origin: string, settings: unknown, env: Record<string, string | undefined> = process.env) => {
+export const assistantReply = async (input: any, ip: string, origin: string, settings: unknown, env: Record<string, string | undefined> = keyEnv()) => {
   const key = assistantKey(env);
   const s = (await loadOutreachSettings()).assistant;
   if (!featureOn(settings as any, 'communication.assistant') || !s.on || !key) throw new HttpError(404, 'The assistant is not available.', 'not_found');
@@ -201,7 +202,7 @@ export const assistantReply = async (input: any, ip: string, origin: string, set
 };
 
 /** Settings → "Try the assistant": the same answer a visitor would get (counted, not stored). */
-export const tryAssistant = async (input: any, origin: string, settings: unknown, env: Record<string, string | undefined> = process.env) => {
+export const tryAssistant = async (input: any, origin: string, settings: unknown, env: Record<string, string | undefined> = keyEnv()) => {
   const key = assistantKey(env);
   if (!key) throw new HttpError(400, 'Add the Claude key (ANTHROPIC_API_KEY) to the server first.', 'no_key');
   const s = (await loadOutreachSettings(true)).assistant;
